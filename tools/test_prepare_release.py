@@ -1162,6 +1162,18 @@ class ReleaseDateStamp(unittest.TestCase):
             validate_notes(text, bumped)
         validate_notes(text, changelog_version)
 
+    def test_release_please_interim_bump_does_not_fail_history_validation(self):
+        from release_metadata import _newest_version, validate_notes
+        root = Path(__file__).resolve().parents[1]
+        text = (root / 'changelog.txt').read_text()
+        changelog_version = _newest_version(text)
+        interim_info = '.'.join(
+            str(int(part) + (index == 2)) for index, part in enumerate(changelog_version.split('.')))
+        self.assertNotEqual(interim_info, changelog_version)
+        with self.assertRaisesRegex(ValueError, 'Changelog top version does not match'):
+            validate_notes(text, interim_info)
+        validate_notes(text, _newest_version(text))
+
     def test_validate_notes_keys_the_whole_entry(self):
         from release_metadata import validate_notes
         shared = '      in the same building.\n'
