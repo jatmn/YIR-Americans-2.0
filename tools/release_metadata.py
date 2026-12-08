@@ -913,10 +913,14 @@ def _assert_date_may_restamp(root, version, *, require_git=True):
     elif shutil.which('git') is None:
         raise ValueError('git is required for a local --date restamp')
     inside = _git(root, 'rev-parse', '--is-inside-work-tree')
-    if inside.returncode != 0:
-        raise ValueError('Could not read this checkout as a git work tree; --date cannot restamp')
-    if inside.stdout.strip() != 'true':
-        return
+    in_tree = inside.returncode == 0 and inside.stdout.strip() == 'true'
+    if not in_tree:
+        if os.environ.get('GIT_DIR', '') != '':
+            pass
+        elif _git_metadata_on_path(root):
+            raise ValueError('Could not read this checkout as a git work tree; --date cannot restamp')
+        else:
+            return
     tag = _release_tag_name(root, version)
     ref = f'refs/tags/{tag}'
     local = _git(root, 'show-ref', '--verify', '--quiet', ref)

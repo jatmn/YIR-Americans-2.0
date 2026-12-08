@@ -1772,7 +1772,8 @@ class ReleaseDateStamp(unittest.TestCase):
         self._git_commit()
         subprocess.run(['git', 'add', '-A'], cwd=self.root, check=True)
         subprocess.run(['git', 'commit', '-q', '--amend', '--no-edit'], cwd=self.root, check=True)
-        worktree = self.root.parent / 'linked-wt'
+        worktree = Path(tempfile.mkdtemp(prefix='linked-wt-'))
+        self.addCleanup(shutil.rmtree, worktree, ignore_errors=True)
         subprocess.run(
             ['git', 'worktree', 'add', '-q', str(worktree), '-b', 'player-notes'],
             cwd=self.root, check=True)
@@ -1878,6 +1879,34 @@ class ReleaseDateStamp(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, 'git is required'):
                     finalize(work, '2026-12-08')
         self.assertEqual((work / 'changelog.txt').read_text(), before)
+
+    def test_explicit_date_checks_tags_in_a_configured_bare_git_dir(self):
+        self.write_release('0.1.1', info_date='2026-11-04')
+        text = (SEPARATOR + 'Version: 0.1.1\nDate: 2026-11-04\n  Info:\n'
+                '    - Pending.\n' + self.history)
+        (self.root / 'changelog.txt').write_text(text)
+        self._git_commit()
+        bare = self.root.parent / 'bare-origin.git'
+        subprocess.run(['git', 'init', '-q', '--bare', str(bare)], check=True)
+        subprocess.run(['git', 'remote', 'add', 'origin', str(bare)], cwd=self.root, check=True)
+        branch = subprocess.run(
+            ['git', 'branch', '--show-current'], cwd=self.root, capture_output=True, text=True, check=True).stdout.strip()
+        subprocess.run(['git', 'push', '-q', 'origin', f'HEAD:refs/heads/{branch}'], cwd=self.root, check=True)
+        subprocess.run(['git', 'tag', 'v0.1.1'], cwd=self.root, check=True)
+        subprocess.run(['git', 'push', '-q', 'origin', 'v0.1.1'], cwd=self.root, check=True)
+        lone = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, lone)
+        for name in ('info.json', 'changelog.txt', '.github'):
+            source = self.root / name
+            if source.is_dir():
+                shutil.copytree(source, lone / name)
+            else:
+                shutil.copy2(source, lone)
+        before = (lone / 'changelog.txt').read_text()
+        with patch.dict(os.environ, {'GIT_DIR': str(bare)}, clear=False):
+            with self.assertRaisesRegex(ValueError, 'Release tag v0.1.1 already exists'):
+                finalize(lone, '2031-04-05')
+        self.assertEqual((lone / 'changelog.txt').read_text(), before)
 
     def test_origin_lookup_uses_a_timeout(self):
         from release_metadata import _git
