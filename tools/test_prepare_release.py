@@ -1886,7 +1886,8 @@ class ReleaseDateStamp(unittest.TestCase):
                 '    - Pending.\n' + self.history)
         (self.root / 'changelog.txt').write_text(text)
         self._git_commit()
-        bare = self.root.parent / 'bare-origin.git'
+        bare = Path(tempfile.mkdtemp(prefix='bare-origin-')) / 'repo.git'
+        self.addCleanup(shutil.rmtree, bare.parent, ignore_errors=True)
         subprocess.run(['git', 'init', '-q', '--bare', str(bare)], check=True)
         subprocess.run(['git', 'remote', 'add', 'origin', str(bare)], cwd=self.root, check=True)
         branch = subprocess.run(
