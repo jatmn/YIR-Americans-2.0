@@ -14,13 +14,14 @@ published until you mark the release PR ready and merge it.
 
 ## First release: 1.4.0
 
-The empty manifest means Release Please has not published this repository yet.
-The first proposed version is fixed at 1.4.0, matching the committed
-changelog section and metadata, even if more features arrive before
+GitHub release **v1.4.0** is published, and the manifest records `1.4.0`.
+Release Please calculates later versions from Conventional Commits after that
 release. Version 1.3.0 was already published on the Mod Portal for Factorio 2.0;
-1.4.0 is the Factorio 2.1 update. A release-branch refresh stamps that pending
-section's date and folds any fragments into it. The existing 1.4.0 sentences
-stay. Older sections are not rewritten. The bootstrap boundary is
+1.4.0 is the Factorio 2.1 update. The in-place date stamp is the historical
+bootstrap path: it runs only when the release version is already the newest
+committed changelog section. 1.4.0 is that published section now, so a newer
+proposal prepends its own section and leaves the 1.4.0 sentences and date
+line untouched. The bootstrap boundary is
 [d7267755c4a009388bc5a9abb8c07c2dbfa61333](https://github.com/jatmn/YIR-Americans-2.0/commit/d7267755c4a009388bc5a9abb8c07c2dbfa61333),
 the last default-branch commit at version 1.2.0 before the current
 version's changes. Earlier history is excluded. The PR summary includes only
@@ -51,9 +52,10 @@ release notes use only that newest section.
    Authors add `changelog/unreleased/<short-name>.txt` for player-facing
    changes. Do not edit `changelog.txt` or hand-write the pending date.
 2. On each refresh, the workflow stamps the configured-timezone day into the
-   newest section and `info.json`. While the release version is still 1.4.0,
-   that stamp updates the committed section in place and appends fragment
-   lines to it. A later version prepends a new section. A release with no
+   pending section and `info.json`. The next proposal is **1.4.1**, which is
+   newer than the published 1.4.0 section, so that refresh prepends 1.4.1 and
+   does not rewrite 1.4.0. An in-place stamp happens only when the release
+   version is already the newest committed section. A release with no
    fragments and no committed notes gets a “No player-facing changes” entry.
    Inspect the draft release PR. The pending date there replaces the previous
    pending date. Older sections do not change. A push that Release Please does
@@ -68,7 +70,9 @@ release notes use only that newest section.
    `master` must not still have unreleased `.txt` fragments when the release
    PR merges. Finalize deletes those files on the release branch, so that
    branch does not already contain them.
-3. Mark the release PR ready, review checks and merge when ready to publish.
+3. Before marking the release PR ready, confirm its diff deletes every
+   `changelog/unreleased/*.txt` fragment and that the newest changelog section
+   is the proposed version. Then review checks and merge when ready to publish.
    Keep Release Please's branch, title/body structure and autorelease labels.
 4. The workflow creates an unpublished GitHub draft, checks out the exact
    release merge commit, requires tag/manifest/metadata/changelog agreement,
@@ -144,8 +148,8 @@ during recovery.
 3. Open a normal corrective PR against `master`, containing the source fix and
    restoring `.github/.release-please-manifest.json` to the last **actually
    published** release. For a failed first 1.4.0 release with nothing published,
-   replace the file with `{}`. If 1.4.0 was published and 1.4.1 failed, replace
-   it with `{".": "1.4.0"}`. Determine that previous version from the published
+   replace the file with `{}`. v1.4.0 is published, so a failed 1.4.1 restores
+   `{".": "1.4.0"}`, not `{}`. Determine that previous version from the published
    GitHub release and its tag, not from the advanced manifest or `info.json`.
    Do not edit published changelog sections. The failed version's own section
    was never published. Delete that unpublished section in this corrective PR
