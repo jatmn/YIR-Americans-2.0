@@ -1162,17 +1162,20 @@ class ReleaseDateStamp(unittest.TestCase):
             validate_notes(text, bumped)
         validate_notes(text, changelog_version)
 
-    def test_release_please_interim_bump_does_not_fail_history_validation(self):
+    def test_real_history_check_ignores_interim_info_json_version(self):
         from release_metadata import _newest_version, validate_notes
         root = Path(__file__).resolve().parents[1]
         text = (root / 'changelog.txt').read_text()
         changelog_version = _newest_version(text)
-        interim_info = '.'.join(
+        info = json.loads((root / 'info.json').read_text())
+        info['version'] = '.'.join(
             str(int(part) + (index == 2)) for index, part in enumerate(changelog_version.split('.')))
-        self.assertNotEqual(interim_info, changelog_version)
+        self.assertNotEqual(info['version'], changelog_version)
         with self.assertRaisesRegex(ValueError, 'Changelog top version does not match'):
-            validate_notes(text, interim_info)
+            validate_notes(text, info['version'])
         validate_notes(text, _newest_version(text))
+        self.assertIn('Date: 2026.02.13\n', text)
+        self.assertIn('Date: 2025.04.14\n', text)
 
     def test_validate_notes_keys_the_whole_entry(self):
         from release_metadata import validate_notes
